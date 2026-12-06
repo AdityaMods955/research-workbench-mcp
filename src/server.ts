@@ -31,7 +31,7 @@ export async function startHttp(host = '127.0.0.1', port = 8790): Promise<void> 
     if (req.url !== '/mcp') { res.writeHead(404).end('Not found'); return; }
     let body: unknown;
     if (req.method === 'POST') { let raw = ''; for await (const chunk of req) raw += chunk; try { body = JSON.parse(raw); } catch { res.writeHead(400).end('Invalid JSON'); return; } }
-    const mcp = makeServer(); const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+    const mcp = makeServer(); const transport = new StreamableHTTPServerTransport({});
     try { await mcp.connect(transport); await transport.handleRequest(req, res, body); } catch (error) { if (!res.headersSent) res.writeHead(500); res.end(String(error)); } finally { res.on('close', () => { void transport.close(); void mcp.close(); }); }
   });
   await new Promise<void>(resolve => http.listen(port, host, resolve));

@@ -24,8 +24,14 @@ export async function reportDocx(path: string, title: string, body: string): Pro
   const doc = new Document({ sections: [{ children: [new Paragraph({ text: title, heading: HeadingLevel.TITLE }), ...body.split('\n').map(text => new Paragraph(text))] }] });
   await writeFile(path, await Packer.toBuffer(doc)); return path;
 }
+type PptxConstructor = new () => {
+  layout: string;
+  addSlide: () => { addText: (text: string, options: Record<string, unknown>) => unknown };
+  writeFile: (props: { fileName: string }) => Promise<string>;
+};
 export async function reportPptx(path: string, title: string, body: string): Promise<string> {
-  const pptx = new pptxgen(); pptx.layout = 'LAYOUT_WIDE'; const slide = pptx.addSlide(); slide.addText(title, { x: .5, y: .4, w: 12, h: .7, fontSize: 28, bold: true }); slide.addText(body, { x: .7, y: 1.5, w: 11.5, h: 5, fontSize: 18, breakLine: false }); await pptx.writeFile({ fileName: path }); return path;
+  const PptxCtor = ((pptxgen as unknown as { default?: PptxConstructor }).default ?? pptxgen) as unknown as PptxConstructor;
+  const pptx = new PptxCtor(); pptx.layout = 'LAYOUT_WIDE'; const slide = pptx.addSlide(); slide.addText(title, { x: .5, y: .4, w: 12, h: .7, fontSize: 28, bold: true }); slide.addText(body, { x: .7, y: 1.5, w: 11.5, h: 5, fontSize: 18, breakLine: false }); await pptx.writeFile({ fileName: path }); return path;
 }
 export async function reportPdf(path: string, title: string, body: string): Promise<string> {
   await new Promise<void>((resolve, reject) => { const pdf = new PDFDocument(); const stream = pdf.pipe(createWriteStream(path)); stream.on('finish', resolve); stream.on('error', reject); pdf.fontSize(24).text(title).moveDown().fontSize(12).text(body); pdf.end(); }); return path;
