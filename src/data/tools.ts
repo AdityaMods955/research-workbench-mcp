@@ -27,7 +27,7 @@ export async function loadData(path: string, table = 'data'): Promise<{ table: s
 export function dataSql(sql: string, cap = 500): unknown[] {
   if (!/^\s*(SELECT|WITH)\b/i.test(sql) || /;|--|\/\*|\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|ATTACH|DETACH|PRAGMA|REPLACE)\b/i.test(sql)) throw new Error('Only a single read-only SELECT or WITH query is allowed');
   const db = new DatabaseSync(process.env.RESEARCH_DATA_PATH ?? 'research-data.db', { readOnly: true });
-  try { db.enableLoadExtension(false); const rows = db.prepare(sql).all() as unknown[]; return rows.slice(0, Math.min(Math.max(cap, 1), 5000)); } finally { db.close(); }
+  try { db.enableLoadExtension(false); const rows = db.prepare(sql).all() as Array<Record<string, unknown>>; return rows.slice(0, Math.min(Math.max(cap, 1), 5000)).map(r => ({ ...r })); } finally { db.close(); }
 }
 export function profile(rows: unknown[]): unknown {
   const records = rows as Record<string, unknown>[]; const keys = [...new Set(records.flatMap(r => Object.keys(r)))];
